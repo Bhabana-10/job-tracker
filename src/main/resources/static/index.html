@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Job Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+
+    <header>
+      <div class="header-left">
+        <h1>Job Tracker</h1>
+        <p>Your personal career pipeline dashboard</p>
+      </div>
+      <div class="header-date" id="headerDate"></div>
+    </header>
+
+    <div class="dashboard">
+      <div class="stat-card">
+        <div class="label">Applied</div>
+        <div class="count" id="appliedCount">0</div>
+        <div class="icon">📨</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Interview</div>
+        <div class="count" id="interviewCount">0</div>
+        <div class="icon">🎤</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Offer</div>
+        <div class="count" id="offerCount">0</div>
+        <div class="icon">🏆</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Rejected</div>
+        <div class="count" id="rejectedCount">0</div>
+        <div class="icon">✗</div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="form-title">Add New Application</div>
+      <div class="edit-banner" id="editBanner">
+        ✏️ Editing existing application
+        <button class="edit-cancel" onclick="cancelEdit()">Cancel</button>
+      </div>
+      <form id="jobForm">
+        <div class="field-group">
+          <label>Company</label>
+          <input type="text" id="companyName" placeholder="e.g. Google" required />
+        </div>
+        <div class="field-group">
+          <label>Role</label>
+          <input type="text" id="role" placeholder="e.g. Frontend Engineer" required />
+        </div>
+        <div class="field-group">
+          <label>Date Applied</label>
+          <input type="date" id="appliedDate" required />
+        </div>
+        <div class="field-group">
+          <label>Status</label>
+          <select id="status">
+            <option>Applied</option>
+            <option>Interview</option>
+            <option>Offer</option>
+            <option>Rejected</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>Location</label>
+          <input type="text" id="location" placeholder="e.g. Remote" required />
+        </div>
+        <button type="submit" class="btn-submit" id="submitBtn">Add Job</button>
+      </form>
+    </div>
+
+    <div class="controls">
+      <div class="filter-wrap" id="filterWrap">
+        <button class="filter-btn active" data-filter="All">All</button>
+        <button class="filter-btn" data-filter="Applied">Applied</button>
+        <button class="filter-btn" data-filter="Interview">Interview</button>
+        <button class="filter-btn" data-filter="Offer">Offer</button>
+        <button class="filter-btn" data-filter="Rejected">Rejected</button>
+      </div>
+      <span class="job-count" id="jobCount"></span>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Role</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th>Location</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="jobTableBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="script.js"></script>
+  <script>
+    const now = new Date();
+    document.getElementById('headerDate').innerHTML =
+      now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+    let activeFilter = 'All';
+    document.getElementById('filterWrap').addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-btn');
+      if (!btn) return;
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = btn.dataset.filter;
+      renderTable();
+    });
+
+    function showToast(msg, icon = '✓') {
+      const t = document.getElementById('toast');
+      t.innerHTML = `<span>${icon}</span> ${msg}`;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function cancelEdit() {
+      editId = null;
+      document.getElementById('jobForm').reset();
+      document.getElementById('editBanner').classList.remove('show');
+      document.getElementById('submitBtn').textContent = 'Add Job';
+      document.getElementById('submitBtn').classList.remove('editing');
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('jobTableBody');
+      if (!window._jobs) return;
+      let jobs = window._jobs;
+      if (activeFilter !== 'All') jobs = jobs.filter(j => j.status === activeFilter);
+      document.getElementById('jobCount').textContent =
+        jobs.length + ' application' + (jobs.length !== 1 ? 's' : '');
+      if (jobs.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="emoji">🔍</div><h3>No applications found</h3><p>Add your first job application above</p></div></td></tr>`;
+        return;
+      }
+      tbody.innerHTML = '';
+      jobs.forEach((job, i) => {
+        const cls = { Applied: 'applied', Interview: 'interview', Offer: 'offer', Rejected: 'rejected' }[job.status] || 'applied';
+        const row = document.createElement('tr');
+        row.style.animationDelay = (i * 40) + 'ms';
+        row.innerHTML = `
+          <td class="company-cell">${job.companyName}</td>
+          <td class="role-cell">${job.role}</td>
+          <td class="date-cell">${formatDate(job.appliedDate)}</td>
+          <td><span class="badge badge-${cls}">${job.status}</span></td>
+          <td class="role-cell">${job.location}</td>
+          <td class="action-cell">
+            <button class="btn-edit" onclick="handleEdit(${job.id})">Edit</button>
+            <button class="btn-delete" onclick="handleDelete(${job.id})">Delete</button>
+          </td>`;
+        tbody.appendChild(row);
+      });
+    }
+
+    function formatDate(d) {
+      if (!d) return '—';
+      const [y, m, day] = d.split('-');
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return `${months[parseInt(m)-1]} ${parseInt(day)}, ${y}`;
+    }
+
+    async function handleDelete(id) {
+      await deleteJob(id);
+      showToast('Application removed', '🗑️');
+    }
+
+    async function handleEdit(id) {
+      await editJob(id);
+      document.getElementById('editBanner').classList.add('show');
+      document.getElementById('submitBtn').textContent = 'Update Job';
+      document.getElementById('submitBtn').classList.add('editing');
+      document.querySelector('.form-card').scrollIntoView({ behavior: 'smooth' });
+      showToast('Editing application…', '✏️');
+    }
+  </script>
+</body>
+</html>
