@@ -27,7 +27,7 @@ A full-stack web application to manage and track job applications.
 ## ▶️ How to Run
 1. Clone the repository
 2. Open in VS Code
-3. Run: .\mvnw.cmd spring-boot:run
+3. Run:  .\mvnw.cmd spring-boot:run
 4. Open: http://localhost:8081
 
 ## Note
